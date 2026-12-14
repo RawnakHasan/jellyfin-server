@@ -1,0 +1,30 @@
+[server]
+host = "127.0.0.1"
+port = 8096
+
+[paths]
+data_dir = "./data"
+
+[[library_roots]]
+id = "movies"
+label = "Movies"
+path = "./library/movies"
+media_type = "movie"
+
+[[library_roots]]
+id = "shows"
+label = "Shows"
+path = "./library/shows"
+media_type = "show"
+
+[[library_roots]]
+id = "anime-shows"
+label = "Anime Shows"
+path = "./library/anime-shows"
+media_type = "show"
+
+[[library_roots]]
+id = "anime-movies"
+label = "Anime Movies"
+path = "./library/anime-movies"
+media_type = "movie"
