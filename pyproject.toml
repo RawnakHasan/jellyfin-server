@@ -16,7 +16,7 @@ dependencies = [
 
 [project.scripts]
 app = "app.main:main"
-jellyfin-server = "app.main:main"
+jellyfin-server = "jellyfin_server:main"
 
 [build-system]
 requires = ["uv_build>=0.13.15,<0.14.0"]
@@ -27,6 +27,7 @@ dev = [
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "respx>=0.23.1",
     "ruff>=0.17.7",
 ]
