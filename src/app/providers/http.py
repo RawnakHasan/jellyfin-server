@@ -33,5 +33,7 @@ async def request_json(
             continue
         if response.status_code >= 400:
             raise ProviderError(f"Upstream returned {response.status_code}")
+        if response.status_code == 204:
+            return {}
         return response.json()
     raise ProviderError("Provider request failed")

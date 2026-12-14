@@ -1,3 +1,5 @@
+import argparse
+import ipaddress
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -7,10 +9,13 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.auth import BearerAuthMiddleware
 from app.api.errors import validation_handler
 from app.api.history import create_history_router
+from app.api.jellyfin import create_jellyfin_router
 from app.api.plans import create_settings_and_plans_router
 from app.api.providers import create_provider_router
 from app.api.roots import create_roots_router
@@ -77,6 +82,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(BearerAuthMiddleware, api_token=settings.api_token)
 app.add_exception_handler(RequestValidationError, validation_handler)  # type: ignore[arg-type]
 
 
@@ -175,7 +181,29 @@ app.include_router(
     )
 )
 app.include_router(create_history_router(history_store, root_registry))
+app.include_router(create_jellyfin_router(settings))
+
+web_dist = (settings.data_dir.parent / "web" / "dist")
+if web_dist.is_dir():
+    app.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run Jellyfin Structure Builder")
+    parser.add_argument(
+        "--insecure-no-auth",
+        action="store_true",
+        help="Allow a non-loopback bind without API_TOKEN",
+    )
+    args = parser.parse_args()
+    host = settings.host
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = host.lower() in {"localhost", "::1"}
+    if not loopback and not settings.api_token and not args.insecure_no_auth:
+        parser.error(
+            "API_TOKEN is required for non-loopback hosts; "
+            "use --insecure-no-auth to override"
+        )
     uvicorn.run(app, host=settings.host, port=settings.port)

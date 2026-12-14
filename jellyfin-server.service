@@ -1,0 +1,13 @@
+[Unit]
+Description=Jellyfin Structure Builder
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/jellyfin-server
+ExecStart=/opt/jellyfin-server/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8096
+Restart=on-failure
+Environment=DATA_DIR=/var/lib/jellyfin-server
+
+[Install]
+WantedBy=multi-user.target

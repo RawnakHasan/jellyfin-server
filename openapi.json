@@ -688,6 +688,48 @@
           }
         }
       }
+    },
+    "/api/jellyfin/status": {
+      "get": {
+        "tags": [
+          "jellyfin"
+        ],
+        "summary": "Jellyfin Status",
+        "operationId": "getJellyfinStatus",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JellyfinStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jellyfin/refresh": {
+      "post": {
+        "tags": [
+          "jellyfin"
+        ],
+        "summary": "Jellyfin Refresh",
+        "operationId": "refreshJellyfin",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JellyfinRefreshResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -772,6 +814,43 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "JellyfinRefreshResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted"
+        ],
+        "title": "JellyfinRefreshResponse"
+      },
+      "JellyfinStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "title": "JellyfinStatus"
       },
       "LibraryItem": {
         "properties": {

@@ -1,0 +1,20 @@
+services:
+  jellyfin-server:
+    build: .
+    ports:
+      - "127.0.0.1:8096:8096"
+    environment:
+      HOST: 127.0.0.1
+      PORT: 8096
+      DATA_DIR: /data
+      API_TOKEN: ${API_TOKEN:-}
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
+      JELLYFIN_URL: ${JELLYFIN_URL:-}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
+    volumes:
+      - ./data:/data
+      - ./library/movies:/app/library/movies
+      - ./library/shows:/app/library/shows
+      - ./library/anime-shows:/app/library/anime-shows
+      - ./library/anime-movies:/app/library/anime-movies
