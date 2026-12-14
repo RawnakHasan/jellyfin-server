@@ -434,6 +434,157 @@
           }
         }
       }
+    },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "operationId": "getSettings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Update Settings",
+        "operationId": "updateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Updates"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Create Plan",
+        "operationId": "createPlan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{plan_id}/apply": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Apply Plan Endpoint",
+        "operationId": "applyPlan",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "skip_conflicts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Skip Conflicts"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -561,6 +712,104 @@
           "media_type"
         ],
         "title": "LibraryItem"
+      },
+      "PlanRequest": {
+        "properties": {
+          "root_id": {
+            "type": "string",
+            "title": "Root Id"
+          },
+          "dest_subpath": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dest Subpath"
+          },
+          "media_type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show"
+            ],
+            "title": "Media Type"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "provider_ids": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Provider Ids"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonRequest"
+            },
+            "type": "array",
+            "title": "Seasons"
+          },
+          "specials_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Specials Count",
+            "default": 0
+          },
+          "movie_versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Movie Versions"
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "root_id",
+          "media_type",
+          "title"
+        ],
+        "title": "PlanRequest"
       },
       "ProviderResponse": {
         "properties": {
@@ -741,6 +990,60 @@
         ],
         "title": "SeasonInfo"
       },
+      "SeasonRequest": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Number"
+          },
+          "episode_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Episode Count"
+          },
+          "titles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titles"
+          },
+          "multi_episode_ranges": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Multi Episode Ranges"
+          },
+          "split_episodes": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Split Episodes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "episode_count"
+        ],
+        "title": "SeasonRequest"
+      },
       "TitleDetails": {
         "properties": {
           "provider": {
@@ -835,6 +1138,49 @@
           "title"
         ],
         "title": "TitleDetails"
+      },
+      "UserSettings": {
+        "properties": {
+          "placeholder_style": {
+            "type": "string",
+            "enum": [
+              "disc",
+              "disc_dvd",
+              "disc_bluray",
+              "empty_mkv"
+            ],
+            "title": "Placeholder Style",
+            "default": "disc"
+          },
+          "include_episode_titles": {
+            "type": "boolean",
+            "title": "Include Episode Titles",
+            "default": false
+          },
+          "provider_tag": {
+            "type": "string",
+            "enum": [
+              "none",
+              "tmdbid",
+              "imdbid",
+              "tvdbid"
+            ],
+            "title": "Provider Tag",
+            "default": "none"
+          },
+          "include_unaired": {
+            "type": "boolean",
+            "title": "Include Unaired",
+            "default": false
+          },
+          "year_in_folder": {
+            "type": "boolean",
+            "title": "Year In Folder",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "UserSettings"
       },
       "ValidationError": {
         "properties": {

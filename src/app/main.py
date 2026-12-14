@@ -10,11 +10,14 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.errors import validation_handler
+from app.api.plans import create_settings_and_plans_router
 from app.api.providers import create_provider_router
 from app.api.roots import create_roots_router
 from app.api.routes import create_router
 from app.core.config import Settings
+from app.core.settings_store import SettingsStore
 from app.fs.registry import RootRegistry
+from app.plans.store import PlanStore
 from app.providers.cache import ProviderCache
 from app.providers.errors import ProviderError, ProviderNotConfiguredError
 from app.providers.jikan import JikanProvider
@@ -32,6 +35,8 @@ provider_registry = ProviderRegistry(
         JikanProvider(provider_cache),
     ]
 )
+settings_store = SettingsStore(settings.data_dir)
+plan_store = PlanStore()
 logger = logging.getLogger("app")
 logging.basicConfig(level=logging.INFO)
 
@@ -158,6 +163,9 @@ app.add_exception_handler(ProviderError, provider_error_handler)
 app.include_router(create_router(settings))
 app.include_router(create_roots_router(root_registry))
 app.include_router(create_provider_router(provider_registry))
+app.include_router(
+    create_settings_and_plans_router(settings_store, root_registry, plan_store)
+)
 
 
 def main() -> None:

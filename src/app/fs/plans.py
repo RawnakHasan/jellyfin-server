@@ -64,8 +64,10 @@ def apply_plan(
     dir_mode: int = 0o755,
     file_mode: int = 0o644,
     group: int | None = None,
+    skip_conflicts: bool = False,
 ) -> ApplyResult:
-    prevalidate(root, entries)
+    if not skip_conflicts:
+        prevalidate(root, entries)
     created: list[str] = []
     skipped: list[str] = []
 
