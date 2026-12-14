@@ -1,5 +1,5 @@
 from datetime import datetime
-from uuid import uuid4
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
@@ -9,6 +9,7 @@ from app.core.settings_store import SettingsStore, UserSettings
 from app.fs.plans import annotate_plan, apply_plan
 from app.fs.registry import RootRegistry
 from app.fs.safety import safe_resolve
+from app.history.store import HistoryStore
 from app.plans.builder import build_plan
 from app.plans.models import PlanRequest
 from app.plans.store import PlanStore
@@ -42,6 +43,7 @@ def create_settings_and_plans_router(
     settings_store: SettingsStore,
     root_registry: RootRegistry,
     plan_store: PlanStore,
+    history_store: HistoryStore,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
 
@@ -185,9 +187,15 @@ def create_settings_and_plans_router(
             applicable,
             skip_conflicts=skip_conflicts,
         )
+        created_entries: list[tuple[str, Literal["dir", "file"]]] = []
+        for entry in applicable:
+            if entry.rel_path in result.created:
+                entry_type = "dir" if entry.type == "dir" else "file"
+                created_entries.append((entry.rel_path, entry_type))
+        history = history_store.record(stored.request.root_id, created_entries)
         return JSONResponse(
             content=ApplyResponse(
-                history_id=f"history-{uuid4()}",
+                history_id=history.id,
                 created=result.created,
                 skipped=result.skipped + [
                     entry.rel_path for entry in conflicts
