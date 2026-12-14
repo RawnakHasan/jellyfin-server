@@ -10,13 +10,28 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.errors import validation_handler
+from app.api.providers import create_provider_router
 from app.api.roots import create_roots_router
 from app.api.routes import create_router
 from app.core.config import Settings
 from app.fs.registry import RootRegistry
+from app.providers.cache import ProviderCache
+from app.providers.errors import ProviderError, ProviderNotConfiguredError
+from app.providers.jikan import JikanProvider
+from app.providers.registry import ProviderRegistry
+from app.providers.tmdb import TMDBProvider
+from app.providers.tvmaze import TVmazeProvider
 
 settings = Settings.load()
 root_registry = RootRegistry(settings.library_roots)
+provider_cache = ProviderCache(settings.data_dir)
+provider_registry = ProviderRegistry(
+    [
+        TMDBProvider(settings.tmdb_api_key, settings.tmdb_read_token, provider_cache),
+        TVmazeProvider(provider_cache),
+        JikanProvider(provider_cache),
+    ]
+)
 logger = logging.getLogger("app")
 logging.basicConfig(level=logging.INFO)
 
@@ -83,8 +98,66 @@ async def http_exception_handler(request: object, exc: Exception) -> JSONRespons
 
 
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
+
+
+async def provider_not_configured_handler(
+    request: object,
+    exc: Exception,
+) -> JSONResponse:
+    del request
+    if not isinstance(exc, ProviderNotConfiguredError):
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Internal server error",
+                    "details": {},
+                }
+            },
+        )
+    return JSONResponse(
+        status_code=400,
+        content={
+            "error": {
+                "code": "PROVIDER_NOT_CONFIGURED",
+                "message": str(exc),
+                "details": {},
+            }
+        },
+    )
+
+
+async def provider_error_handler(request: object, exc: Exception) -> JSONResponse:
+    del request
+    if not isinstance(exc, ProviderError):
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Internal server error",
+                    "details": {},
+                }
+            },
+        )
+    return JSONResponse(
+        status_code=502,
+        content={
+            "error": {
+                "code": "PROVIDER_ERROR",
+                "message": str(exc),
+                "details": {},
+            }
+        },
+    )
+
+
+app.add_exception_handler(ProviderNotConfiguredError, provider_not_configured_handler)
+app.add_exception_handler(ProviderError, provider_error_handler)
 app.include_router(create_router(settings))
 app.include_router(create_roots_router(root_registry))
+app.include_router(create_provider_router(provider_registry))
 
 
 def main() -> None:
