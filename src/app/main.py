@@ -10,10 +10,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.errors import validation_handler
+from app.api.roots import create_roots_router
 from app.api.routes import create_router
 from app.core.config import Settings
+from app.fs.registry import RootRegistry
 
 settings = Settings.load()
+root_registry = RootRegistry(settings.library_roots)
 logger = logging.getLogger("app")
 logging.basicConfig(level=logging.INFO)
 
@@ -81,6 +84,7 @@ async def http_exception_handler(request: object, exc: Exception) -> JSONRespons
 
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
 app.include_router(create_router(settings))
+app.include_router(create_roots_router(root_registry))
 
 
 def main() -> None:

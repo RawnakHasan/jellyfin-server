@@ -37,4 +37,4 @@ class TreeNode(BaseModel):
 
 class Plan(BaseModel):
     entries: list[PlanEntry]
-    tree: TreeNode
+    tree: TreeNode = Field(default_factory=lambda: TreeNode(name="", type="dir"))
